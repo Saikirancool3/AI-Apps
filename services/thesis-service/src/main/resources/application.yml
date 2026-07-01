@@ -1,0 +1,30 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: thesis-service
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/thesis-db}
+
+anthropic:
+  base-url: https://api.anthropic.com
+  api-key: ${ANTHROPIC_API_KEY:}
+  model: claude-sonnet-5
+
+company-service:
+  base-url: ${COMPANY_SERVICE_URL:http://localhost:8081}
+
+thesis:
+  cache-ttl-hours: 24
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

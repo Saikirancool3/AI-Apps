@@ -1,0 +1,49 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stocklens
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /api/companies
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.companyService.name }}
+                port:
+                  number: {{ .Values.services.companyService.port }}
+          - path: /api/watchlist
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.watchlistService.name }}
+                port:
+                  number: {{ .Values.services.watchlistService.port }}
+          - path: /api/thesis
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.thesisService.name }}
+                port:
+                  number: {{ .Values.services.thesisService.port }}
+          - path: /api/paper
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.paperTradingService.name }}
+                port:
+                  number: {{ .Values.services.paperTradingService.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.frontend.name }}
+                port:
+                  number: {{ .Values.frontend.port }}
+{{- end }}

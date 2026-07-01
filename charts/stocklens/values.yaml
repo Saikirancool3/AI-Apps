@@ -1,0 +1,65 @@
+imagePullPolicy: IfNotPresent
+
+mongo:
+  image: mongo:7
+  storage: 2Gi
+
+secrets:
+  finnhubApiKey: ""
+  anthropicApiKey: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  host: stocklens.local
+
+resources:
+  small:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+services:
+  companyService:
+    name: company-service
+    image: stocklens-company-service
+    tag: local
+    port: 8081
+    replicas: 1
+    env:
+      cacheTtlSeconds: "60"
+
+  watchlistService:
+    name: watchlist-service
+    image: stocklens-watchlist-service
+    tag: local
+    port: 8082
+    replicas: 1
+
+  thesisService:
+    name: thesis-service
+    image: stocklens-thesis-service
+    tag: local
+    port: 8083
+    replicas: 1
+    env:
+      cacheTtlHours: "24"
+
+  paperTradingService:
+    name: paper-trading-service
+    image: stocklens-paper-trading-service
+    tag: local
+    port: 8084
+    replicas: 1
+    env:
+      startingCash: "100000"
+
+frontend:
+  name: frontend
+  image: stocklens-frontend
+  tag: local
+  port: 80
+  replicas: 1

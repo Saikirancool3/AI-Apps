@@ -1,0 +1,9 @@
+StockLens is deploying.
+
+Check status:
+  kubectl get pods -w
+
+If using minikube without a real DNS entry for {{ .Values.ingress.host }},
+add it to /etc/hosts pointing at `minikube ip`, then visit:
+
+  http://{{ .Values.ingress.host }}

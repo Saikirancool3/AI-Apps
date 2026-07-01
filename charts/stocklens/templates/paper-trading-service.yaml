@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.services.paperTradingService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+    app: {{ .Values.services.paperTradingService.name }}
+spec:
+  replicas: {{ .Values.services.paperTradingService.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.services.paperTradingService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.services.paperTradingService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.services.paperTradingService.name }}
+          image: "{{ .Values.services.paperTradingService.image }}:{{ .Values.services.paperTradingService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.services.paperTradingService.port }}
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongo:27017/paper-trading-db"
+            - name: COMPANY_SERVICE_URL
+              value: "http://{{ .Values.services.companyService.name }}:{{ .Values.services.companyService.port }}"
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stocklens-secrets
+                  key: ANTHROPIC_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ .Values.services.paperTradingService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.services.paperTradingService.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.small | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.services.paperTradingService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Values.services.paperTradingService.name }}
+  ports:
+    - port: {{ .Values.services.paperTradingService.port }}
+      targetPort: {{ .Values.services.paperTradingService.port }}

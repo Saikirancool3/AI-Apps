@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.services.thesisService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+    app: {{ .Values.services.thesisService.name }}
+spec:
+  replicas: {{ .Values.services.thesisService.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.services.thesisService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.services.thesisService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.services.thesisService.name }}
+          image: "{{ .Values.services.thesisService.image }}:{{ .Values.services.thesisService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.services.thesisService.port }}
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongo:27017/thesis-db"
+            - name: COMPANY_SERVICE_URL
+              value: "http://{{ .Values.services.companyService.name }}:{{ .Values.services.companyService.port }}"
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stocklens-secrets
+                  key: ANTHROPIC_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ .Values.services.thesisService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.services.thesisService.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.small | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.services.thesisService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Values.services.thesisService.name }}
+  ports:
+    - port: {{ .Values.services.thesisService.port }}
+      targetPort: {{ .Values.services.thesisService.port }}

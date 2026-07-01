@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.services.companyService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+    app: {{ .Values.services.companyService.name }}
+spec:
+  replicas: {{ .Values.services.companyService.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.services.companyService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.services.companyService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.services.companyService.name }}
+          image: "{{ .Values.services.companyService.image }}:{{ .Values.services.companyService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.services.companyService.port }}
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongo:27017/company-db"
+            - name: FINNHUB_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stocklens-secrets
+                  key: FINNHUB_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ .Values.services.companyService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.services.companyService.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.small | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.services.companyService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Values.services.companyService.name }}
+  ports:
+    - port: {{ .Values.services.companyService.port }}
+      targetPort: {{ .Values.services.companyService.port }}

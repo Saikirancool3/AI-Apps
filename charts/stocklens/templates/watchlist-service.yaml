@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.services.watchlistService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+    app: {{ .Values.services.watchlistService.name }}
+spec:
+  replicas: {{ .Values.services.watchlistService.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.services.watchlistService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.services.watchlistService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.services.watchlistService.name }}
+          image: "{{ .Values.services.watchlistService.image }}:{{ .Values.services.watchlistService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.services.watchlistService.port }}
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongo:27017/watchlist-db"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ .Values.services.watchlistService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.services.watchlistService.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.small | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.services.watchlistService.name }}
+  labels:
+    {{- include "stocklens.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Values.services.watchlistService.name }}
+  ports:
+    - port: {{ .Values.services.watchlistService.port }}
+      targetPort: {{ .Values.services.watchlistService.port }}
